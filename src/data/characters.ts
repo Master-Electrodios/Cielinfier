@@ -2,7 +2,7 @@ import { FighterDefinition, SaveProgress } from '../types/game';
 
 /**
  * CIELINFIER — Base Modular de Personajes
- * Cada personaje tiene atributos, ataques, apariencia 3D, armas, poderes y reglas únicas.
+ * Cada personaje tiene atributos, ataques, apariencia, armas, poderes y reglas únicas.
  * Puedes editar individualmente cualquier ficha para ajustar combos, físicas o estilos.
  */
 export const FIGHTERS: FighterDefinition[] = [
@@ -13,7 +13,7 @@ export const FIGHTERS: FighterDefinition[] = [
     id: 'caserfin',
     name: 'Cáserfin',
     archetype: 'Pirata Errante',
-    description: 'Antiguo millonario caído en desgracia que domina el combate con espada, bastón y reflejos callejeros.',
+    description: 'Antiguo millonario caído en desgracia que domina el arte marcial del borracho con espada, bastón y reflejos callejeros.',
     faction: 'tierra',
     role: 'comun',
     level: 1,
@@ -24,9 +24,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'sword',
     weaponLabel: 'Espada y Bastón',
     powers: ['Estocada Pirata', 'Golpe de Bastón'],
-    stats: { maxHp: 100, strength: 200, speed: 30, resistance: 80 },
+    stats: { maxHp: 120, strength: 200, speed: 30, resistance: 80 },
     attacks: {
-      paralisis: 3, puno: 2, patada: 3, golpeEspecial: 4, agarre: 5, zancadilla: 5,
+      paralisis: 2, puno: 2, patada: 3, golpeEspecial: 4, agarre: 5, zancadilla: 5,
       super: 6, especial: 9, espectacular: 14, desesperacion: 21, fatality: 30,
     },
     appearance: {
@@ -50,7 +50,7 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'whip',
     weaponLabel: 'Látigo de Espinas',
     powers: ['Control de Plantas', 'Transformación Animal'],
-    stats: { maxHp: 100, strength: 500, speed: 30, resistance: 50 },
+    stats: { maxHp: 100, strength: 500, speed: 50, resistance: 50 },
     attacks: {
       paralisis: 2, puno: 3, patada: 4, golpeEspecial: 5, agarre: 6, zancadilla: 6,
       super: 7, especial: 10, espectacular: 15, desesperacion: 22, fatality: 31,
@@ -80,10 +80,10 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'orb',
     weaponLabel: 'Esferas Criogénicas',
     powers: ['Burbujas', 'Hielo', 'Telepatía', 'Inteligencia Superior'],
-    stats: { maxHp: 200, strength: 500, speed: 50, resistance: 70 },
+    stats: { maxHp: 300, strength: 500, speed: 50, resistance: 70 },
     attacks: {
-      paralisis: 5, puno: 3, patada: 4, golpeEspecial: 5, agarre: 6, zancadilla: 6,
-      super: 7, especial: 10, espectacular: 15, desesperacion: 22, fatality: 31,
+      paralisis: 3, puno: 6, patada: 7, golpeEspecial: 8, agarre: 9, zancadilla: 9,
+      super: 10, especial: 13, espectacular: 18, desesperacion: 25, fatality: 34,
     },
     appearance: {
       primaryColor: '#38bdf8', secondaryColor: '#f8fafc', accentColor: '#fde047',
@@ -111,9 +111,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'whip',
     weaponLabel: 'Látigo Carmesí',
     powers: ['Invisibilidad', 'Domar', 'Elasticidad'],
-    stats: { maxHp: 120, strength: 400, speed: 80, resistance: 70 },
+    stats: { maxHp: 150, strength: 400, speed: 80, resistance: 70 },
     attacks: {
-      paralisis: 4, puno: 5, patada: 6, golpeEspecial: 7, agarre: 8, zancadilla: 8,
+      paralisis: 2, puno: 5, patada: 6, golpeEspecial: 7, agarre: 8, zancadilla: 8,
       super: 9, especial: 12, espectacular: 17, desesperacion: 24, fatality: 33,
     },
     appearance: {
@@ -139,7 +139,7 @@ export const FIGHTERS: FighterDefinition[] = [
     powers: ['Magia Mimo Realista', 'Miedo Escénico'],
     stats: { maxHp: 120, strength: 500, speed: 60, resistance: 50 },
     attacks: {
-      paralisis: 3, puno: 3, patada: 4, golpeEspecial: 5, agarre: 6, zancadilla: 6,
+      paralisis: 2, puno: 3, patada: 4, golpeEspecial: 5, agarre: 6, zancadilla: 6,
       super: 7, especial: 10, espectacular: 15, desesperacion: 22, fatality: 31,
     },
     appearance: {
@@ -163,9 +163,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'staff',
     weaponLabel: 'Bastón Tóxico',
     powers: ['Ácido', 'Nube Tóxica', 'Envenenamiento'],
-    stats: { maxHp: 120, strength: 200, speed: 10, resistance: 60 },
+    stats: { maxHp: 100, strength: 200, speed: 10, resistance: 60 },
     attacks: {
-      paralisis: 3, puno: 4, patada: 5, golpeEspecial: 6, agarre: 7, zancadilla: 7,
+      paralisis: 2, puno: 4, patada: 5, golpeEspecial: 6, agarre: 7, zancadilla: 7,
       super: 8, especial: 11, espectacular: 16, desesperacion: 23, fatality: 32,
     },
     appearance: {
@@ -193,9 +193,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'fists',
     weaponLabel: 'Cuatro Puños Titánicos',
     powers: ['Fuerza Bruta', 'Impacto Sísmico'],
-    stats: { maxHp: 220, strength: 1000, speed: 50, resistance: 100 },
+    stats: { maxHp: 350, strength: 700, speed: 50, resistance: 100 },
     attacks: {
-      paralisis: 5, puno: 7, patada: 8, golpeEspecial: 9, agarre: 10, zancadilla: 10,
+      paralisis: 3, puno: 7, patada: 8, golpeEspecial: 9, agarre: 10, zancadilla: 10,
       super: 11, especial: 14, espectacular: 19, desesperacion: 26, fatality: 35,
     },
     appearance: {
@@ -224,9 +224,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'sword',
     weaponLabel: 'Katana y Nunchaku',
     powers: ['Control Tierra', 'Paso Sombra'],
-    stats: { maxHp: 150, strength: 300, speed: 160, resistance: 70 },
+    stats: { maxHp: 200, strength: 300, speed: 160, resistance: 70 },
     attacks: {
-      paralisis: 3, puno: 5, patada: 6, golpeEspecial: 7, agarre: 8, zancadilla: 8,
+      paralisis: 2, puno: 5, patada: 6, golpeEspecial: 7, agarre: 8, zancadilla: 8,
       super: 9, especial: 12, espectacular: 17, desesperacion: 24, fatality: 33,
     },
     appearance: {
@@ -250,9 +250,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'fists',
     weaponLabel: 'Guantes y Colmillos',
     powers: ['Velocidad Extrema', 'Inmortalidad', 'Sanación'],
-    stats: { maxHp: 150, strength: 500, speed: 200, resistance: 70 },
+    stats: { maxHp: 170, strength: 500, speed: 200, resistance: 70 },
     attacks: {
-      paralisis: 3, puno: 6, patada: 7, golpeEspecial: 8, agarre: 9, zancadilla: 9,
+      paralisis: 2, puno: 6, patada: 7, golpeEspecial: 8, agarre: 9, zancadilla: 9,
       super: 10, especial: 13, espectacular: 18, desesperacion: 25, fatality: 34,
     },
     appearance: {
@@ -278,7 +278,7 @@ export const FIGHTERS: FighterDefinition[] = [
     powers: ['Oración de Juicio', 'Exorcismo'],
     stats: { maxHp: 150, strength: 300, speed: 60, resistance: 90 },
     attacks: {
-      paralisis: 3, puno: 7, patada: 8, golpeEspecial: 9, agarre: 10, zancadilla: 10,
+      paralisis: 2, puno: 7, patada: 8, golpeEspecial: 9, agarre: 10, zancadilla: 10,
       super: 11, especial: 14, espectacular: 19, desesperacion: 26, fatality: 35,
     },
     appearance: {
@@ -302,9 +302,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'axe',
     weaponLabel: 'Hacha Medieval y Arco',
     powers: ['Tajo Pesado', 'Lluvia de Flechas'],
-    stats: { maxHp: 150, strength: 400, speed: 40, resistance: 70 },
+    stats: { maxHp: 180, strength: 400, speed: 40, resistance: 70 },
     attacks: {
-      paralisis: 3, puno: 3, patada: 4, golpeEspecial: 5, agarre: 6, zancadilla: 6,
+      paralisis: 2, puno: 3, patada: 4, golpeEspecial: 5, agarre: 6, zancadilla: 6,
       super: 7, especial: 10, espectacular: 15, desesperacion: 22, fatality: 31,
     },
     appearance: {
@@ -332,9 +332,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'wand',
     weaponLabel: 'Varita y Escoba Maldita',
     powers: ['Magia Negra', 'Inmortalidad', 'Drenaje Vital', 'Veneno'],
-    stats: { maxHp: 250, strength: 600, speed: 80, resistance: 90 },
+    stats: { maxHp: 400, strength: 300, speed: 80, resistance: 90 },
     attacks: {
-      paralisis: 5, puno: 7, patada: 8, golpeEspecial: 9, agarre: 10, zancadilla: 10,
+      paralisis: 3, puno: 7, patada: 8, golpeEspecial: 9, agarre: 10, zancadilla: 10,
       super: 11, especial: 14, espectacular: 19, desesperacion: 26, fatality: 35,
     },
     appearance: {
@@ -366,7 +366,7 @@ export const FIGHTERS: FighterDefinition[] = [
     powers: ['Empatía', 'Grito Sónico'],
     stats: { maxHp: 170, strength: 300, speed: 70, resistance: 80 },
     attacks: {
-      paralisis: 3, puno: 6, patada: 7, golpeEspecial: 8, agarre: 9, zancadilla: 9,
+      paralisis: 2, puno: 6, patada: 7, golpeEspecial: 8, agarre: 9, zancadilla: 9,
       super: 10, especial: 13, espectacular: 18, desesperacion: 25, fatality: 34,
     },
     appearance: {
@@ -390,9 +390,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'orb',
     weaponLabel: 'Pulso Alienígena',
     powers: ['Inmortalidad', 'Inmune a Venenos', 'Telepatía'],
-    stats: { maxHp: 170, strength: 300, speed: 80, resistance: 90 },
+    stats: { maxHp: 200, strength: 300, speed: 80, resistance: 90 },
     attacks: {
-      paralisis: 3, puno: 7, patada: 8, golpeEspecial: 9, agarre: 10, zancadilla: 10,
+      paralisis: 2, puno: 7, patada: 8, golpeEspecial: 9, agarre: 10, zancadilla: 10,
       super: 11, especial: 14, espectacular: 19, desesperacion: 26, fatality: 35,
     },
     appearance: {
@@ -416,9 +416,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'staff',
     weaponLabel: 'Garrote con Púas',
     powers: ['Ráfaga Corrosiva', 'Voluntad Férrea'],
-    stats: { maxHp: 170, strength: 400, speed: 60, resistance: 100 },
+    stats: { maxHp: 250, strength: 400, speed: 60, resistance: 100 },
     attacks: {
-      paralisis: 3, puno: 8, patada: 9, golpeEspecial: 10, agarre: 11, zancadilla: 11,
+      paralisis: 2, puno: 8, patada: 9, golpeEspecial: 10, agarre: 11, zancadilla: 11,
       super: 12, especial: 15, espectacular: 20, desesperacion: 27, fatality: 36,
     },
     appearance: {
@@ -444,7 +444,7 @@ export const FIGHTERS: FighterDefinition[] = [
     powers: ['Presión Callejera', 'Golpe Despiadado'],
     stats: { maxHp: 170, strength: 500, speed: 80, resistance: 80 },
     attacks: {
-      paralisis: 3, puno: 6, patada: 7, golpeEspecial: 8, agarre: 9, zancadilla: 9,
+      paralisis: 2, puno: 6, patada: 7, golpeEspecial: 8, agarre: 9, zancadilla: 9,
       super: 10, especial: 13, espectacular: 18, desesperacion: 25, fatality: 34,
     },
     appearance: {
@@ -472,9 +472,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'wand',
     weaponLabel: 'Sombrero, Capa y Varita',
     powers: ['Magia Blanca', 'Copia de Poderes', 'Ilusionismo'],
-    stats: { maxHp: 300, strength: 600, speed: 100, resistance: 110 },
+    stats: { maxHp: 450, strength: 600, speed: 100, resistance: 110 },
     attacks: {
-      paralisis: 5, puno: 10, patada: 11, golpeEspecial: 12, agarre: 13, zancadilla: 13,
+      paralisis: 3, puno: 10, patada: 11, golpeEspecial: 12, agarre: 13, zancadilla: 13,
       super: 14, especial: 17, espectacular: 22, desesperacion: 29, fatality: 38,
     },
     appearance: {
@@ -506,7 +506,7 @@ export const FIGHTERS: FighterDefinition[] = [
     powers: ['Transformación', 'Magnetismo', 'Elasticidad', 'Recuperación'],
     stats: { maxHp: 200, strength: 700, speed: 180, resistance: 90 },
     attacks: {
-      paralisis: 3, puno: 7, patada: 8, golpeEspecial: 9, agarre: 10, zancadilla: 10,
+      paralisis: 2, puno: 7, patada: 8, golpeEspecial: 9, agarre: 10, zancadilla: 10,
       super: 11, especial: 14, espectacular: 19, desesperacion: 26, fatality: 35,
     },
     appearance: {
@@ -532,7 +532,7 @@ export const FIGHTERS: FighterDefinition[] = [
     powers: ['Transformación en Arma', 'Blindaje Cibernético'],
     stats: { maxHp: 200, strength: 1000, speed: 250, resistance: 130 },
     attacks: {
-      paralisis: 4, puno: 9, patada: 10, golpeEspecial: 11, agarre: 12, zancadilla: 12,
+      paralisis: 2, puno: 9, patada: 10, golpeEspecial: 11, agarre: 12, zancadilla: 12,
       super: 13, especial: 16, espectacular: 21, desesperacion: 28, fatality: 37,
     },
     appearance: {
@@ -556,9 +556,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'gun',
     weaponLabel: 'Pistola, Bazuca y Cachiporra',
     powers: ['Despliegue Táctico', 'Fuego de Supresión'],
-    stats: { maxHp: 200, strength: 600, speed: 130, resistance: 80 },
+    stats: { maxHp: 250, strength: 600, speed: 130, resistance: 80 },
     attacks: {
-      paralisis: 3, puno: 6, patada: 7, golpeEspecial: 8, agarre: 9, zancadilla: 9,
+      paralisis: 2, puno: 6, patada: 7, golpeEspecial: 8, agarre: 9, zancadilla: 9,
       super: 10, especial: 13, espectacular: 18, desesperacion: 25, fatality: 34,
     },
     appearance: {
@@ -586,9 +586,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'scythe',
     weaponLabel: 'Guadaña de Almas',
     powers: ['Muerte a Voluntad', 'Portales Oscuros'],
-    stats: { maxHp: 350, strength: 500, speed: 110, resistance: 50 },
+    stats: { maxHp: 500, strength: 400, speed: 110, resistance: 50 },
     attacks: {
-      paralisis: 5, puno: 8, patada: 9, golpeEspecial: 10, agarre: 11, zancadilla: 11,
+      paralisis: 3, puno: 8, patada: 9, golpeEspecial: 10, agarre: 11, zancadilla: 11,
       super: 12, especial: 15, espectacular: 20, desesperacion: 27, fatality: 36,
     },
     appearance: {
@@ -618,9 +618,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'gun',
     weaponLabel: 'Cañones Láser y Propulsores',
     powers: ['Electrocución 1000V', 'Rayo Plasma'],
-    stats: { maxHp: 250, strength: 1000, speed: 130, resistance: 100 },
+    stats: { maxHp: 300, strength: 1000, speed: 130, resistance: 100 },
     attacks: {
-      paralisis: 4, puno: 9, patada: 10, golpeEspecial: 11, agarre: 12, zancadilla: 12,
+      paralisis: 3, puno: 9, patada: 10, golpeEspecial: 11, agarre: 12, zancadilla: 12,
       super: 13, especial: 16, espectacular: 21, desesperacion: 28, fatality: 37,
     },
     appearance: {
@@ -646,7 +646,7 @@ export const FIGHTERS: FighterDefinition[] = [
     powers: ['Táctica Relámpago', 'Contragolpe'],
     stats: { maxHp: 250, strength: 500, speed: 90, resistance: 110 },
     attacks: {
-      paralisis: 4, puno: 9, patada: 10, golpeEspecial: 11, agarre: 12, zancadilla: 12,
+      paralisis: 2, puno: 9, patada: 10, golpeEspecial: 11, agarre: 12, zancadilla: 12,
       super: 13, especial: 16, espectacular: 21, desesperacion: 28, fatality: 37,
     },
     appearance: {
@@ -674,9 +674,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'kunai',
     weaponLabel: 'Shuriken y Kunai',
     powers: ['Fuerza de Furia', 'Combos Relámpago'],
-    stats: { maxHp: 400, strength: 800, speed: 100, resistance: 130 },
+    stats: { maxHp: 600, strength: 700, speed: 100, resistance: 130 },
     attacks: {
-      paralisis: 5, puno: 11, patada: 12, golpeEspecial: 13, agarre: 14, zancadilla: 14,
+      paralisis: 3, puno: 11, patada: 12, golpeEspecial: 13, agarre: 14, zancadilla: 14,
       super: 15, especial: 18, espectacular: 23, desesperacion: 30, fatality: 39,
     },
     appearance: {
@@ -705,10 +705,10 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'fists',
     weaponLabel: 'Puño Kung-Fu y Patada Taekwondo',
     powers: ['Control Tierra', 'Inmune al Dolor'],
-    stats: { maxHp: 300, strength: 800, speed: 90, resistance: 70 },
+    stats: { maxHp: 330, strength: 800, speed: 90, resistance: 70 },
     attacks: {
-      paralisis: 4, puno: 5, patada: 6, golpeEspecial: 7, agarre: 8, zancadilla: 8,
-      super: 9, especial: 12, espectacular: 17, desesperacion: 24, fatality: 33,
+      paralisis: 2, puno: 8, patada: 9, golpeEspecial: 10, agarre: 11, zancadilla: 11,
+      super: 12, especial: 15, espectacular: 20, desesperacion: 27, fatality: 36,
     },
     appearance: {
       primaryColor: '#991b1b', secondaryColor: '#f8fafc', accentColor: '#fbbf24',
@@ -733,8 +733,8 @@ export const FIGHTERS: FighterDefinition[] = [
     powers: ['Protección Divina', 'Hipnosis', 'Sanación', 'Vuelo'],
     stats: { maxHp: 300, strength: 400, speed: 70, resistance: 60 },
     attacks: {
-      paralisis: 4, puno: 4, patada: 5, golpeEspecial: 6, agarre: 7, zancadilla: 7,
-      super: 8, especial: 11, espectacular: 16, desesperacion: 23, fatality: 32,
+      paralisis: 2, puno: 7, patada: 8, golpeEspecial: 9, agarre: 10, zancadilla: 10,
+      super: 11, especial: 14, espectacular: 19, desesperacion: 26, fatality: 35,
     },
     appearance: {
       primaryColor: '#f8fafc', secondaryColor: '#2563eb', accentColor: '#fde047',
@@ -762,9 +762,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'orb',
     weaponLabel: 'Orbes de Rayo y Sombra',
     powers: ['Telequinesis', 'Sombras', 'Electricidad', 'Hechizos'],
-    stats: { maxHp: 450, strength: 700, speed: 150, resistance: 120 },
+    stats: { maxHp: 650, strength: 600, speed: 150, resistance: 120 },
     attacks: {
-      paralisis: 5, puno: 11, patada: 12, golpeEspecial: 13, agarre: 14, zancadilla: 14,
+      paralisis: 3, puno: 11, patada: 12, golpeEspecial: 13, agarre: 14, zancadilla: 14,
       super: 15, especial: 18, espectacular: 23, desesperacion: 30, fatality: 39,
     },
     appearance: {
@@ -794,9 +794,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'orb',
     weaponLabel: 'Luz Primordial',
     powers: ['Sanación Divina', 'Control Naturaleza', 'Inmortalidad', 'Purificación'],
-    stats: { maxHp: 500, strength: 900, speed: 200, resistance: 140 },
+    stats: { maxHp: 750, strength: 900, speed: 200, resistance: 140 },
     attacks: {
-      paralisis: 5, puno: 13, patada: 14, golpeEspecial: 15, agarre: 16, zancadilla: 16,
+      paralisis: 3, puno: 13, patada: 14, golpeEspecial: 15, agarre: 16, zancadilla: 16,
       super: 17, especial: 20, espectacular: 25, desesperacion: 32, fatality: 41,
     },
     appearance: {
@@ -822,9 +822,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'trident',
     weaponLabel: 'Tridente Infernal y Cuernos',
     powers: ['Fuego Eterno', 'Control Tierra', 'Inmortalidad'],
-    stats: { maxHp: 500, strength: 900, speed: 200, resistance: 140 },
+    stats: { maxHp: 750, strength: 900, speed: 200, resistance: 140 },
     attacks: {
-      paralisis: 5, puno: 13, patada: 14, golpeEspecial: 15, agarre: 16, zancadilla: 16,
+      paralisis: 3, puno: 13, patada: 14, golpeEspecial: 15, agarre: 16, zancadilla: 16,
       super: 17, especial: 22, espectacular: 25, desesperacion: 32, fatality: 41,
     },
     appearance: {
@@ -854,9 +854,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'orb',
     weaponLabel: 'Grietas Espectrales',
     powers: ['Fantasmal', 'Telequinesis', 'Portales'],
-    stats: { maxHp: 600, strength: 1000, speed: 150, resistance: 150 },
+    stats: { maxHp: 800, strength: 800, speed: 150, resistance: 150 },
     attacks: {
-      paralisis: 6, puno: 14, patada: 15, golpeEspecial: 16, agarre: 17, zancadilla: 17,
+      paralisis: 4, puno: 14, patada: 15, golpeEspecial: 16, agarre: 17, zancadilla: 17,
       super: 18, especial: 21, espectacular: 26, desesperacion: 33, fatality: 42,
     },
     appearance: {
@@ -886,9 +886,9 @@ export const FIGHTERS: FighterDefinition[] = [
     weaponType: 'wand',
     weaponLabel: 'Sombrero, Cuervo y Magia Negra',
     powers: ['Magia Blanca', 'Magia Negra', 'Absorción de Poderes', 'Copia Suprema'],
-    stats: { maxHp: 700, strength: 1000, speed: 300, resistance: 150 },
+    stats: { maxHp: 1000, strength: 1000, speed: 300, resistance: 150 },
     attacks: {
-      paralisis: 6, puno: 15, patada: 16, golpeEspecial: 17, agarre: 18, zancadilla: 18,
+      paralisis: 3, puno: 15, patada: 16, golpeEspecial: 17, agarre: 18, zancadilla: 18,
       super: 19, especial: 22, espectacular: 27, desesperacion: 34, fatality: 43,
     },
     appearance: {
