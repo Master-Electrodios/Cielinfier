@@ -12,6 +12,7 @@ import {
   Play,
   Plus,
   RotateCcw,
+  Lock,
   Save,
   Settings,
   Sliders,
@@ -44,6 +45,13 @@ import {
   formatComboToken,
 } from '../utils/combos';
 import {
+  deleteUserAccountById,
+  getAdminUsername,
+  grantPointsToUserById,
+  loadUserAccounts,
+  updateAdminCredentials,
+} from '../utils/accounts';
+import {
   buildLadderFromFighters,
   createBlankFighter,
   createBlankStage,
@@ -60,10 +68,11 @@ interface AdminPanelModalProps {
   onDeleteHighScore: (id: string) => void;
   onTestFighter: (fighterId: string, stageId?: string) => void;
   onTestStage: (stageId: string) => void;
+  onAccountsChanged?: () => void;
   onClose: () => void;
 }
 
-type AdminTab = 'page' | 'fighters' | 'stages' | 'combos' | 'adventure' | 'backup';
+type AdminTab = 'page' | 'fighters' | 'stages' | 'combos' | 'adventure' | 'security' | 'backup';
 
 const WEAPON_OPTIONS: Array<{ value: WeaponType; label: string }> = [
   { value: 'none', label: 'Sin arma' },
@@ -117,12 +126,18 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
   onDeleteHighScore,
   onTestFighter,
   onTestStage,
+  onAccountsChanged,
   onClose,
 }) => {
   const [tab, setTab] = useState<AdminTab>('fighters');
   const [draft, setDraft] = useState<GameConfig>(() => JSON.parse(JSON.stringify(config)));
   const [dirty, setDirty] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  // Admin security & registered users management state
+  const [adminNewUser, setAdminNewUser] = useState(() => getAdminUsername());
+  const [adminNewPass, setAdminNewPass] = useState('');
+  const [registeredUsers, setRegisteredUsers] = useState(() => loadUserAccounts());
 
   // Fighters tab state
   const [fighterSearch, setFighterSearch] = useState('');
@@ -486,6 +501,7 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
               { id: 'combos', label: 'Combos & Telep', icon: Zap },
               { id: 'page', label: 'Página & Reglas', icon: Globe },
               { id: 'adventure', label: 'Aventura & Títulos', icon: Layers },
+              { id: 'security', label: `Seguridad & Usuarios (${registeredUsers.length})`, icon: Lock },
               { id: 'backup', label: 'JSON / Respaldo', icon: Sliders },
             ] as Array<{ id: AdminTab; label: string; icon: React.ComponentType<{ className?: string }> }>
           ).map((t) => {
@@ -2432,6 +2448,12 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                 <p className="text-xs text-slate-300">
                   Descarga o copia toda tu configuración personalizada (página, reglas, personajes, escenarios, torre de aventura y títulos) en formato JSON para guardarla o moverla a otro dispositivo.
                 </p>
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-400/40 text-[11px] text-amber-200 leading-relaxed">
+                  <b>Importante sobre el almacenamiento:</b> Los cambios guardados con el botón{' '}
+                  <b>GUARDAR CAMBIOS</b> se almacenan en el <b>localStorage de este navegador</b> (cache local).
+                  Por eso no se ven desde otro navegador o dispositivo. Para que todo el mundo vea tus cambios en Vercel/APK,{' '}
+                  <b>exporta el JSON aquí</b> y luego dime <b>"aplica este JSON como valores por defecto"</b> para que lo incorpore directamente en el código del juego y se publique para todos.
+                </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     onClick={handleDownloadJson}
@@ -2513,6 +2535,117 @@ export const AdminPanelModal: React.FC<AdminPanelModalProps> = ({
                     <RotateCcw className="w-3.5 h-3.5" /> RESTAURAR TODO
                   </button>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* =============================================================== */}
+          {/* TAB 6: SEGURIDAD DEL ADMIN Y CUENTAS REGISTRADAS                */}
+          {/* =============================================================== */}
+          {tab === 'security' && (
+            <div className="h-full overflow-y-auto custom-scroll p-4 space-y-4">
+              {/* Admin Credentials Changer */}
+              <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-3">
+                <h4 className="text-xs font-black uppercase tracking-widest text-amber-400">
+                  1. Credenciales Privadas del Administrador
+                </h4>
+                <p className="text-xs text-slate-400">
+                  El Panel Admin y el Modo Creador están ocultos al público. Para abrir el acceso secreto en móvil o PC puedes: tocar <b>5 veces seguidas el título principal</b>, presionar <b>Ctrl + Shift + A</b>, o entrar con <b>#admin</b> en la URL.
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                  <div>
+                    <label className={labelCls}>Nuevo Usuario Admin</label>
+                    <input
+                      value={adminNewUser}
+                      onChange={(e) => setAdminNewUser(e.target.value)}
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelCls}>Nueva Contraseña Admin</label>
+                    <input
+                      type="password"
+                      value={adminNewPass}
+                      onChange={(e) => setAdminNewPass(e.target.value)}
+                      placeholder="Escribe nueva contraseña..."
+                      className={inputCls}
+                    />
+                  </div>
+                  <button
+                    onClick={() => {
+                      const res = updateAdminCredentials(adminNewUser, adminNewPass);
+                      if (!res.ok) {
+                        showToast(res.error ?? 'Error al guardar credenciales');
+                      } else {
+                        setAdminNewPass('');
+                        showToast('Credenciales de Administrador actualizadas');
+                      }
+                    }}
+                    className="py-2 px-4 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black cursor-pointer"
+                  >
+                    Actualizar Acceso Admin
+                  </button>
+                </div>
+              </div>
+
+              {/* Registered Players Management */}
+              <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 space-y-3">
+                <h4 className="text-xs font-black uppercase tracking-widest text-sky-400">
+                  2. Jugadores Registrados ({registeredUsers.length})
+                </h4>
+                {registeredUsers.length === 0 ? (
+                  <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800 text-xs text-slate-400">
+                    Aún no hay cuentas de jugadores registradas en este dispositivo.
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {registeredUsers.map((u) => (
+                      <div
+                        key={u.id}
+                        className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800 text-xs"
+                      >
+                        <div>
+                          <div className="font-black text-white">
+                            @{u.username}{' '}
+                            <span className="text-[10px] font-normal text-slate-400">
+                              (desde {u.createdAt})
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-slate-400 mt-0.5">
+                            Récord: <b className="text-emerald-300">{u.progress.bestScore.toLocaleString()}</b> ·
+                            Logros: <b className="text-sky-300">{u.unlockedAchievementIds.length}</b> ·
+                            Puntos disp.: <b className="text-amber-300">{u.upgradePoints} PTS</b>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            onClick={() => {
+                              const next = grantPointsToUserById(u.id, 10);
+                              setRegisteredUsers(next);
+                              onAccountsChanged?.();
+                              showToast(`+10 PTS otorgados a @${u.username}`);
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-[11px] font-bold cursor-pointer"
+                          >
+                            +10 PTS
+                          </button>
+                          <button
+                            onClick={() => {
+                              const next = deleteUserAccountById(u.id);
+                              setRegisteredUsers(next);
+                              onAccountsChanged?.();
+                              showToast(`Cuenta @${u.username} eliminada`);
+                            }}
+                            className="p-1.5 rounded-lg bg-red-950/70 hover:bg-red-900 border border-red-500/40 text-red-300 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}

@@ -1,15 +1,32 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Award, Crown, Keyboard, Maximize, Minimize, Move, Play, RotateCcw, Settings, Trophy } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowUpCircle,
+  Award,
+  Check,
+  Crown,
+  Keyboard,
+  Maximize,
+  Minimize,
+  Move,
+  Play,
+  RotateCcw,
+  Settings,
+  Trophy,
+  UserPlus,
+} from 'lucide-react';
+import { AdminLoginModal } from './components/AdminLoginModal';
 import { AdminPanelModal } from './components/AdminPanelModal';
 import { BattleHud } from './components/BattleHud';
 import { ControlsModal } from './components/ControlsModal';
 import { HighScoresModal } from './components/HighScoresModal';
+import { AccountModalTab, PlayerAccountModal } from './components/PlayerAccountModal';
 import { RosterSelector } from './components/RosterSelector';
 import { StartScreen } from './components/StartScreen';
 import { isFighterUnlocked } from './data/characters';
 import { FightEngine3D, InputState } from './engine/FightEngine3D';
 import { soundEngine } from './engine/SoundEngine';
 import {
+  AchievementDefinition,
   GameConfig,
   GameMode,
   HighScoreEntry,
@@ -18,7 +35,19 @@ import {
   MatchHudSnapshot,
   PowerMoveTier,
   SaveProgress,
+  UserAccount,
 } from './types/game';
+import {
+  applyFighterUpgrades,
+  evaluateUserAchievements,
+  getTitleCombatRewardPoints,
+  getTitleUnlockPoints,
+  isAdminSessionActive,
+  loadActiveUserAccount,
+  logoutAdminSession,
+  logoutUserAccount,
+  saveUserAccount,
+} from './utils/accounts';
 import { ComboInputBuffer, RawInputToken } from './utils/combos';
 import { isFullscreenActive, toggleFullscreen } from './utils/fullscreen';
 import {
@@ -35,10 +64,12 @@ import {
   loadHighScores,
   loadHudLayout,
   loadKeyBindings,
+  loadLastGuestName,
   loadProgress,
   resetProgress,
   saveHudLayout,
   saveKeyBindings,
+  saveLastGuestName,
   saveProgress,
 } from './utils/storage';
 
@@ -61,17 +92,28 @@ interface MatchOutcome {
   finalScore: number;
   scoreDelta: number;
   playerHpPercent: number;
+  playerId: string;
   enemyId: string;
   newlyUnlockedNames: string[];
   hasNextStage: boolean;
   campaignComplete: boolean;
+  pointsAwarded: number;
+  newlyUnlockedAchievements: AchievementDefinition[];
+  autoSavedForRegistered: boolean;
 }
 
 export function App() {
   const [screen, setScreen] = useState<Screen>('menu');
   const [mode, setMode] = useState<GameMode>('adventure');
   const [config, setConfig] = useState<GameConfig>(() => loadGameConfig());
-  const [progress, setProgress] = useState<SaveProgress>(() => loadProgress());
+  const [guestProgress, setGuestProgress] = useState<SaveProgress>(() => loadProgress());
+  const [activeAccount, setActiveAccount] = useState<UserAccount | null>(() =>
+    loadActiveUserAccount()
+  );
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() =>
+    isAdminSessionActive()
+  );
+
   const [bindings, setBindings] = useState<KeyBindings>(() => loadKeyBindings());
   const [highScores, setHighScores] = useState<HighScoreEntry[]>(() => loadHighScores());
 
@@ -86,6 +128,14 @@ export function App() {
   const [showControlsModal, setShowControlsModal] = useState(false);
   const [showHighScoresModal, setShowHighScoresModal] = useState(false);
   const [showAdminModal, setShowAdminModal] = useState(false);
+  const [showAdminLoginModal, setShowAdminLoginModal] = useState(false);
+  const [showAccountModal, setShowAccountModal] = useState(false);
+  const [accountModalTab, setAccountModalTab] = useState<AccountModalTab>('profile');
+  const [accountModalFighterId, setAccountModalFighterId] = useState<string | undefined>(undefined);
+
+  const [guestNameInput, setGuestNameInput] = useState<string>(() => loadLastGuestName());
+  const [visitorScoreSaved, setVisitorScoreSaved] = useState(false);
+
   const [muted, setMuted] = useState(false);
   const [paused, setPaused] = useState(false);
   const [showTouchControls, setShowTouchControls] = useState<boolean>(() => {
@@ -96,6 +146,16 @@ export function App() {
   const [matchConfig, setMatchConfig] = useState<ActiveMatchConfig | null>(null);
   const [hud, setHud] = useState<MatchHudSnapshot | null>(null);
   const [outcome, setOutcome] = useState<MatchOutcome | null>(null);
+
+  // Effective progress: uses registered account progress if logged in, otherwise visitor progress.
+  // Modo Creador is strictly restricted to authenticated Administrators!
+  const progress: SaveProgress = useMemo(() => {
+    const raw = activeAccount ? activeAccount.progress : guestProgress;
+    return {
+      ...raw,
+      creatorUnlockAll: isAdminAuthenticated ? Boolean(raw.creatorUnlockAll) : false,
+    };
+  }, [activeAccount, guestProgress, isAdminAuthenticated]);
 
   const canvasContainerRef = useRef<HTMLDivElement | null>(null);
   const engineRef = useRef<FightEngine3D | null>(null);
@@ -112,6 +172,7 @@ export function App() {
   const bindingsRef = useRef<KeyBindings>(bindings);
   const pausedRef = useRef<boolean>(paused);
   const progressRef = useRef<SaveProgress>(progress);
+  const activeAccountRef = useRef<UserAccount | null>(activeAccount);
   const configRef = useRef<GameConfig>(config);
 
   useEffect(() => {
@@ -124,13 +185,57 @@ export function App() {
   }, [bindings]);
 
   useEffect(() => {
-    pausedRef.current = paused || editingHud;
-    engineRef.current?.setPaused(paused || editingHud || showControlsModal || showAdminModal);
-  }, [paused, editingHud, showControlsModal, showAdminModal]);
+    activeAccountRef.current = activeAccount;
+  }, [activeAccount]);
+
+  const anyModalOpen =
+    showControlsModal || showAdminModal || showAdminLoginModal || showAccountModal;
+
+  useEffect(() => {
+    pausedRef.current = paused || editingHud || anyModalOpen;
+    engineRef.current?.setPaused(paused || editingHud || anyModalOpen);
+  }, [paused, editingHud, anyModalOpen]);
 
   useEffect(() => {
     progressRef.current = progress;
   }, [progress]);
+
+  // Secret Admin Login triggers: #admin URL hash, ?admin=1 query, or Ctrl+Shift+A shortcut
+  const handleTriggerSecretAdmin = useCallback(() => {
+    if (isAdminSessionActive()) {
+      setIsAdminAuthenticated(true);
+      setShowAdminModal(true);
+    } else {
+      setShowAdminLoginModal(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    const checkUrlSecret = () => {
+      const hasHash = window.location.hash.toLowerCase() === '#admin';
+      const hasQuery = new URLSearchParams(window.location.search).get('admin') === '1';
+      if (hasHash || hasQuery) {
+        handleTriggerSecretAdmin();
+        if (hasHash) {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+      }
+    };
+    checkUrlSecret();
+    window.addEventListener('hashchange', checkUrlSecret);
+
+    const handleAdminHotkey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.altKey) && e.shiftKey && e.code === 'KeyA') {
+        e.preventDefault();
+        handleTriggerSecretAdmin();
+      }
+    };
+    window.addEventListener('keydown', handleAdminHotkey);
+    return () => {
+      window.removeEventListener('hashchange', checkUrlSecret);
+      window.removeEventListener('keydown', handleAdminHotkey);
+    };
+  }, [handleTriggerSecretAdmin]);
 
   useEffect(() => {
     const syncFullscreen = () => setIsFullscreen(isFullscreenActive());
@@ -171,8 +276,16 @@ export function App() {
   }, []);
 
   const handleUpdateProgress = useCallback((next: SaveProgress) => {
-    setProgress(next);
-    saveProgress(next);
+    if (activeAccountRef.current) {
+      const updated = saveUserAccount({
+        ...activeAccountRef.current,
+        progress: next,
+      });
+      setActiveAccount(updated);
+    } else {
+      setGuestProgress(next);
+      saveProgress(next);
+    }
   }, []);
 
   const handleBindingsChange = useCallback((next: KeyBindings) => {
@@ -189,16 +302,40 @@ export function App() {
   }, []);
 
   const handleToggleCreatorUnlock = useCallback(() => {
-    setProgress((prev) => {
-      const next = { ...prev, creatorUnlockAll: !prev.creatorUnlockAll };
-      saveProgress(next);
-      return next;
-    });
+    if (!isAdminAuthenticated) return;
+    if (activeAccountRef.current) {
+      const cur = activeAccountRef.current;
+      const updated = saveUserAccount({
+        ...cur,
+        progress: { ...cur.progress, creatorUnlockAll: !cur.progress.creatorUnlockAll },
+      });
+      setActiveAccount(updated);
+    } else {
+      setGuestProgress((prev) => {
+        const next = { ...prev, creatorUnlockAll: !prev.creatorUnlockAll };
+        saveProgress(next);
+        return next;
+      });
+    }
+  }, [isAdminAuthenticated]);
+
+  const handleLogoutAdmin = useCallback(() => {
+    logoutAdminSession();
+    setIsAdminAuthenticated(false);
+    setShowAdminModal(false);
   }, []);
 
   const handleNewGame = useCallback(() => {
     const fresh = resetProgress();
-    setProgress(fresh);
+    if (activeAccountRef.current) {
+      const updated = saveUserAccount({
+        ...activeAccountRef.current,
+        progress: fresh,
+      });
+      setActiveAccount(updated);
+    } else {
+      setGuestProgress(fresh);
+    }
     setSelectedPlayerId('caserfin');
   }, []);
 
@@ -239,6 +376,7 @@ export function App() {
       analogZ: 0,
     };
     setOutcome(null);
+    setVisitorScoreSaved(false);
     setPaused(false);
     setEditingHud(false);
     setHud(null);
@@ -343,7 +481,12 @@ export function App() {
     if (screen !== 'battle' || !matchConfig || !canvasContainerRef.current) return;
 
     const cfg = configRef.current;
-    const playerDef = findFighter(cfg.fighters, matchConfig.playerId);
+    const basePlayerDef = findFighter(cfg.fighters, matchConfig.playerId);
+    const curUser = activeAccountRef.current;
+    // Apply any registered user attribute upgrades directly in 3D combat!
+    const playerDef = curUser
+      ? applyFighterUpgrades(basePlayerDef, curUser.fighterUpgrades[basePlayerDef.id])
+      : basePlayerDef;
     const enemyDef = findFighter(cfg.fighters, matchConfig.enemyId);
     const stageDef = findStage(cfg.stages, matchConfig.stageId);
 
@@ -421,9 +564,6 @@ export function App() {
             }
           }
 
-          saveProgress(nextProgress);
-          setProgress(nextProgress);
-
           const hasNextStage =
             res.won &&
             ((matchConfig.mode === 'adventure' &&
@@ -435,18 +575,65 @@ export function App() {
             matchConfig.mode === 'adventure' &&
             matchConfig.stageOrWaveIndex >= liveCfg.adventureLadder.length;
 
-          // Record high score when run ends (defeat, duel finish, or full campaign win)
-          if (!res.won || matchConfig.mode === 'duel' || campaignComplete) {
-            const titleObj = getTitleForScoreFromList(finalScore, liveCfg.titles);
-            const updatedScores = addHighScore({
-              fighterName: playerDef.name,
-              fighterId: playerDef.id,
-              mode: matchConfig.mode,
-              score: finalScore,
-              stageReached: matchConfig.stageOrWaveIndex,
-              title: titleObj.name,
+          const loggedUser = activeAccountRef.current;
+          let pointsAwarded = 0;
+          let newlyUnlockedAchievements: AchievementDefinition[] = [];
+          let autoSavedForRegistered = false;
+
+          if (loggedUser) {
+            // 1. Award accumulable Upgrade Points for newly unlocked Titles + combat Title earned
+            const sortedTitles = [...liveCfg.titles].sort((a, b) => a.minScore - b.minScore);
+            const earnedSet = new Set(loggedUser.earnedTitleIds);
+            let currentTitleIdx = 0;
+
+            sortedTitles.forEach((t, idx) => {
+              if (finalScore >= t.minScore) {
+                currentTitleIdx = idx;
+                if (!earnedSet.has(t.id)) {
+                  earnedSet.add(t.id);
+                  pointsAwarded += getTitleUnlockPoints(idx);
+                }
+              }
             });
-            setHighScores(updatedScores);
+
+            if (res.won || finalScore >= 1500) {
+              pointsAwarded += getTitleCombatRewardPoints(currentTitleIdx);
+            }
+
+            const draftAcc: UserAccount = {
+              ...loggedUser,
+              progress: nextProgress,
+              earnedTitleIds: Array.from(earnedSet),
+              upgradePoints: loggedUser.upgradePoints + pointsAwarded,
+              totalPointsEarned: loggedUser.totalPointsEarned + pointsAwarded,
+              totalMatchesWon: loggedUser.totalMatchesWon + (res.won ? 1 : 0),
+            };
+
+            const evalRes = evaluateUserAchievements(draftAcc);
+            newlyUnlockedAchievements = evalRes.newlyUnlocked;
+            const savedAcc = saveUserAccount(evalRes.updatedAccount);
+            setActiveAccount(savedAcc);
+
+            // Auto-publish High Score under unique @username when a run finishes
+            if ((!res.won || matchConfig.mode === 'duel' || campaignComplete) && finalScore > 0) {
+              const titleObj = getTitleForScoreFromList(finalScore, liveCfg.titles);
+              const updatedScores = addHighScore({
+                playerName: savedAcc.username,
+                isRegistered: true,
+                fighterName: basePlayerDef.name,
+                fighterId: basePlayerDef.id,
+                mode: matchConfig.mode,
+                score: finalScore,
+                stageReached: matchConfig.stageOrWaveIndex,
+                title: titleObj.name,
+              });
+              setHighScores(updatedScores);
+              autoSavedForRegistered = true;
+            }
+          } else {
+            // Visitor mode: persist guest progress locally without requiring registration
+            saveProgress(nextProgress);
+            setGuestProgress(nextProgress);
           }
 
           setOutcome({
@@ -454,10 +641,14 @@ export function App() {
             finalScore,
             scoreDelta: res.scoreDelta,
             playerHpPercent: res.playerHpPercent,
+            playerId: basePlayerDef.id,
             enemyId: res.enemyId,
             newlyUnlockedNames,
             hasNextStage,
             campaignComplete,
+            pointsAwarded,
+            newlyUnlockedAchievements,
+            autoSavedForRegistered,
           });
         },
       }
@@ -476,7 +667,7 @@ export function App() {
     if (screen !== 'battle') return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (showControlsModal || showAdminModal) return;
+      if (showControlsModal || showAdminModal || showAdminLoginModal || showAccountModal) return;
 
       if (e.code === 'Escape') {
         e.preventDefault();
@@ -595,7 +786,16 @@ export function App() {
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleBlur);
     };
-  }, [editingHud, feedComboInput, outcome, screen, showAdminModal, showControlsModal]);
+  }, [
+    editingHud,
+    feedComboInput,
+    outcome,
+    screen,
+    showAccountModal,
+    showAdminLoginModal,
+    showAdminModal,
+    showControlsModal,
+  ]);
 
   const handleJoystickMove = useCallback((x: number, z: number) => {
     inputRef.current.analogX = x;
@@ -706,6 +906,8 @@ export function App() {
         <StartScreen
           config={config}
           progress={progress}
+          activeAccount={activeAccount}
+          isAdminAuthenticated={isAdminAuthenticated}
           isFullscreen={isFullscreen}
           onToggleFullscreen={handleToggleFullscreen}
           onQuickPlay={handleQuickPlay}
@@ -716,7 +918,16 @@ export function App() {
           }}
           onOpenControls={() => setShowControlsModal(true)}
           onOpenHighScores={() => setShowHighScoresModal(true)}
-          onOpenAdmin={() => setShowAdminModal(true)}
+          onOpenAccount={() => {
+            setAccountModalTab(activeAccount ? 'upgrades' : 'profile');
+            setAccountModalFighterId(selectedPlayerId);
+            setShowAccountModal(true);
+          }}
+          onOpenAdmin={() => {
+            if (isAdminAuthenticated) setShowAdminModal(true);
+          }}
+          onTriggerSecretAdminLogin={handleTriggerSecretAdmin}
+          onLogoutAdmin={handleLogoutAdmin}
           onNewGame={handleNewGame}
         />
       )}
@@ -727,6 +938,8 @@ export function App() {
           config={config}
           mode={mode}
           progress={progress}
+          activeAccount={activeAccount}
+          isAdminAuthenticated={isAdminAuthenticated}
           isFullscreen={isFullscreen}
           onToggleFullscreen={handleToggleFullscreen}
           selectedPlayerId={selectedPlayerId}
@@ -737,7 +950,14 @@ export function App() {
           onSelectStage={setSelectedStageId}
           onChangeMode={setMode}
           onToggleCreatorUnlock={handleToggleCreatorUnlock}
-          onOpenAdmin={() => setShowAdminModal(true)}
+          onOpenAccount={(fighterId) => {
+            setAccountModalTab(activeAccount ? 'upgrades' : 'profile');
+            setAccountModalFighterId(fighterId ?? selectedPlayerId);
+            setShowAccountModal(true);
+          }}
+          onOpenAdmin={() => {
+            if (isAdminAuthenticated) setShowAdminModal(true);
+          }}
           onStartFight={() => startFromSelection()}
           onBack={() => setScreen('menu')}
         />
@@ -823,12 +1043,14 @@ export function App() {
               >
                 <Move className="w-4 h-4" /> EDITAR HUD TÁCTIL
               </button>
-              <button
-                onClick={() => setShowAdminModal(true)}
-                className="w-full py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-bold text-xs flex items-center justify-center gap-2 border border-amber-500/40 cursor-pointer"
-              >
-                <Settings className="w-4 h-4" /> PANEL DE ADMINISTRADOR
-              </button>
+              {isAdminAuthenticated && (
+                <button
+                  onClick={() => setShowAdminModal(true)}
+                  className="w-full py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 font-bold text-xs flex items-center justify-center gap-2 border border-amber-500/40 cursor-pointer"
+                >
+                  <Settings className="w-4 h-4" /> PANEL DE ADMINISTRADOR
+                </button>
+              )}
               <button
                 onClick={() => {
                   setPaused(false);
@@ -854,11 +1076,11 @@ export function App() {
 
       {/* VICTORY / GAME OVER MODAL */}
       {screen === 'battle' && outcome && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-2xl bg-slate-950 border-2 border-amber-500/50 p-6 text-center shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+          <div className="w-full max-w-md max-h-[92vh] overflow-y-auto custom-scroll rounded-2xl bg-slate-950 border-2 border-amber-500/50 p-5 text-center shadow-2xl space-y-3.5">
             <div>
               <div
-                className={`font-display text-3xl font-black tracking-wider ${
+                className={`font-display text-2xl sm:text-3xl font-black tracking-wider ${
                   outcome.won ? 'text-amber-300' : 'text-red-500'
                 }`}
               >
@@ -876,7 +1098,7 @@ export function App() {
             </div>
 
             {/* Score & Player Title Earned */}
-            <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+            <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-slate-400">Puntuación Total</span>
                 <span className="font-mono font-black text-lg text-emerald-300">
@@ -895,6 +1117,130 @@ export function App() {
                 </span>
               </div>
             </div>
+
+            {/* REGISTERED USER REWARDS: UPGRADE POINTS & NEW ACHIEVEMENTS */}
+            {activeAccount && (outcome.pointsAwarded > 0 || outcome.newlyUnlockedAchievements.length > 0) && (
+              <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-400/50 text-left space-y-2">
+                {outcome.pointsAwarded > 0 && (
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-sky-200 flex items-center gap-1.5">
+                      <ArrowUpCircle className="w-4 h-4 text-amber-400" />
+                      Puntos de Mejora ganados:
+                    </span>
+                    <button
+                      onClick={() => {
+                        setAccountModalTab('upgrades');
+                        setAccountModalFighterId(outcome.playerId);
+                        setShowAccountModal(true);
+                      }}
+                      className="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-black text-[11px] cursor-pointer"
+                    >
+                      +{outcome.pointsAwarded} PTS (Mejorar)
+                    </button>
+                  </div>
+                )}
+
+                {outcome.newlyUnlockedAchievements.length > 0 && (
+                  <div>
+                    <div className="text-[10px] font-black uppercase tracking-wider text-emerald-300 mb-1">
+                      ¡Nuevos Logros Desbloqueados!
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {outcome.newlyUnlockedAchievements.map((ach) => (
+                        <span
+                          key={ach.id}
+                          className="px-2 py-0.5 rounded bg-slate-950 border border-emerald-400/50 text-[11px] font-bold text-emerald-200"
+                        >
+                          {ach.badge} {ach.title}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {outcome.autoSavedForRegistered && (
+                  <div className="text-[10px] text-slate-400">
+                    ✓ Récord guardado automáticamente como <b className="text-white">@{activeAccount.username}</b>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* VISITOR LEADERBOARD NAME BOX (NO REGISTRATION REQUIRED!) */}
+            {!activeAccount && outcome.finalScore > 0 && (
+              <div className="p-3 rounded-xl bg-slate-900/80 border border-amber-500/35 text-left space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-extrabold text-amber-300">
+                    Tabla de Récords (Sin Registro)
+                  </span>
+                  <button
+                    onClick={() => {
+                      setAccountModalTab('profile');
+                      setShowAccountModal(true);
+                    }}
+                    className="text-[10px] font-bold text-sky-300 hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <UserPlus className="w-3 h-3" /> Crear cuenta opcional
+                  </button>
+                </div>
+
+                {visitorScoreSaved ? (
+                  <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-400/50 text-xs text-emerald-200 font-bold">
+                    <span className="flex items-center gap-1.5">
+                      <Check className="w-4 h-4 text-emerald-400" />
+                      ¡Guardado como {guestNameInput.trim() || 'Visitante'}!
+                    </span>
+                    <button
+                      onClick={() => setShowHighScoresModal(true)}
+                      className="text-[11px] text-amber-300 underline cursor-pointer"
+                    >
+                      Ver Tabla
+                    </button>
+                  </div>
+                ) : (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const cleanName = guestNameInput.trim() || 'Visitante';
+                      saveLastGuestName(cleanName);
+                      const usedFighter = findFighter(config.fighters, outcome.playerId);
+                      const earnedTitle = getTitleForScoreFromList(
+                        outcome.finalScore,
+                        config.titles
+                      );
+                      const updated = addHighScore({
+                        playerName: cleanName,
+                        isRegistered: false,
+                        fighterName: usedFighter.name,
+                        fighterId: usedFighter.id,
+                        mode: matchConfig?.mode ?? 'adventure',
+                        score: outcome.finalScore,
+                        stageReached: matchConfig?.stageOrWaveIndex ?? 1,
+                        title: earnedTitle.name,
+                      });
+                      setHighScores(updated);
+                      setVisitorScoreSaved(true);
+                    }}
+                    className="flex gap-1.5"
+                  >
+                    <input
+                      type="text"
+                      maxLength={24}
+                      value={guestNameInput}
+                      onChange={(e) => setGuestNameInput(e.target.value)}
+                      placeholder="Tu nombre para el Récord..."
+                      className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none text-xs text-white"
+                    />
+                    <button
+                      type="submit"
+                      className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs shrink-0 cursor-pointer"
+                    >
+                      Guardar
+                    </button>
+                  </form>
+                )}
+              </div>
+            )}
 
             {/* Newly Unlocked Fighters Banner */}
             {outcome.newlyUnlockedNames.length > 0 && (
@@ -980,8 +1326,38 @@ export function App() {
         />
       )}
 
-      {/* ADMIN STUDIO PANEL */}
-      {showAdminModal && (
+      {/* PRIVATE ADMIN LOGIN MODAL */}
+      {showAdminLoginModal && (
+        <AdminLoginModal
+          onSuccess={() => {
+            setIsAdminAuthenticated(true);
+            setShowAdminLoginModal(false);
+            setShowAdminModal(true);
+          }}
+          onClose={() => setShowAdminLoginModal(false)}
+        />
+      )}
+
+      {/* OPTIONAL PLAYER ACCOUNT / ACHIEVEMENTS / UPGRADES MODAL */}
+      {showAccountModal && (
+        <PlayerAccountModal
+          config={config}
+          account={activeAccount}
+          guestProgress={guestProgress}
+          initialTab={accountModalTab}
+          initialFighterId={accountModalFighterId}
+          onAuthSuccess={(acc) => setActiveAccount(acc)}
+          onAccountUpdated={(acc) => setActiveAccount(acc)}
+          onLogout={() => {
+            logoutUserAccount();
+            setActiveAccount(null);
+          }}
+          onClose={() => setShowAccountModal(false)}
+        />
+      )}
+
+      {/* ADMIN STUDIO PANEL (STRICTLY RESTRICTED TO AUTHENTICATED ADMIN) */}
+      {showAdminModal && isAdminAuthenticated && (
         <AdminPanelModal
           config={config}
           progress={progress}
@@ -990,6 +1366,7 @@ export function App() {
           onUpdateProgress={handleUpdateProgress}
           onClearHighScores={() => setHighScores(clearHighScores())}
           onDeleteHighScore={(id) => setHighScores(deleteHighScore(id))}
+          onAccountsChanged={() => setActiveAccount(loadActiveUserAccount())}
           onTestFighter={(fighterId, stageId) => {
             const cfg = configRef.current;
             const rival = cfg.fighters.find((f) => f.id !== fighterId) ?? cfg.fighters[0];

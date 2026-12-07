@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   Award,
   Flame,
   Keyboard,
+  LogOut,
   Maximize,
   Minimize,
   Play,
@@ -12,16 +13,20 @@ import {
   Sparkles,
   Swords,
   Trophy,
+  UserCheck,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import { isFighterUnlocked } from '../data/characters';
-import { GameConfig, GameMode, SaveProgress } from '../types/game';
+import { GameConfig, GameMode, SaveProgress, UserAccount } from '../types/game';
 import { formatComboRule } from '../utils/combos';
 import { getNextTitleForScoreFromList, getTitleForScoreFromList } from '../utils/gameConfig';
 
 interface StartScreenProps {
   config: GameConfig;
   progress: SaveProgress;
+  activeAccount: UserAccount | null;
+  isAdminAuthenticated: boolean;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
   onQuickPlay: (mode: GameMode) => void;
@@ -29,13 +34,18 @@ interface StartScreenProps {
   onOpenRoster: (mode: GameMode) => void;
   onOpenControls: () => void;
   onOpenHighScores: () => void;
+  onOpenAccount: () => void;
   onOpenAdmin: () => void;
+  onTriggerSecretAdminLogin: () => void;
+  onLogoutAdmin: () => void;
   onNewGame: () => void;
 }
 
 export const StartScreen: React.FC<StartScreenProps> = ({
   config,
   progress,
+  activeAccount,
+  isAdminAuthenticated,
   isFullscreen,
   onToggleFullscreen,
   onQuickPlay,
@@ -43,9 +53,24 @@ export const StartScreen: React.FC<StartScreenProps> = ({
   onOpenRoster,
   onOpenControls,
   onOpenHighScores,
+  onOpenAccount,
   onOpenAdmin,
+  onTriggerSecretAdminLogin,
+  onLogoutAdmin,
   onNewGame,
 }) => {
+  const tapTimestampsRef = useRef<number[]>([]);
+
+  const handleSecretTitleTap = () => {
+    const now = Date.now();
+    const recent = tapTimestampsRef.current.filter((t) => now - t < 1800);
+    recent.push(now);
+    tapTimestampsRef.current = recent;
+    if (recent.length >= 5) {
+      tapTimestampsRef.current = [];
+      onTriggerSecretAdminLogin();
+    }
+  };
   const currentTitle = getTitleForScoreFromList(progress.bestScore, config.titles);
   const nextTitle = getNextTitleForScoreFromList(progress.bestScore, config.titles);
   const unlockedCount = config.fighters.filter((f) => isFighterUnlocked(f, progress)).length;
@@ -72,13 +97,52 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          {/* PRIVATE ADMIN CONTROLS — COMPLETELY HIDDEN UNLESS ADMIN IS LOGGED IN */}
+          {isAdminAuthenticated && (
+            <>
+              <button
+                onClick={onOpenAdmin}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400 text-xs font-extrabold text-amber-200 transition cursor-pointer"
+              >
+                <Settings className="w-3.5 h-3.5 text-amber-300" />
+                Panel Admin
+              </button>
+              <button
+                onClick={onLogoutAdmin}
+                title="Cerrar sesión de Administrador"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-950/70 hover:bg-red-900 border border-red-500/50 text-[11px] font-bold text-red-200 transition cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Salir Admin
+              </button>
+            </>
+          )}
+
+          {/* OPTIONAL PLAYER ACCOUNT / ACHIEVEMENTS / UPGRADES */}
           <button
-            onClick={onOpenAdmin}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 text-xs font-extrabold text-amber-200 transition cursor-pointer"
+            onClick={onOpenAccount}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-bold transition cursor-pointer ${
+              activeAccount
+                ? 'bg-sky-500/20 hover:bg-sky-500/30 border-sky-400/70 text-sky-200'
+                : 'bg-slate-900/85 hover:bg-slate-800 border-slate-700 text-sky-300'
+            }`}
           >
-            <Settings className="w-3.5 h-3.5 text-amber-300" />
-            Admin
+            {activeAccount ? (
+              <>
+                <UserCheck className="w-3.5 h-3.5 text-sky-400" />
+                <span>@{activeAccount.username}</span>
+                <span className="px-1.5 py-0.2 rounded bg-amber-500/25 text-[10px] font-black text-amber-300">
+                  {activeAccount.upgradePoints} PTS
+                </span>
+              </>
+            ) : (
+              <>
+                <UserPlus className="w-3.5 h-3.5 text-sky-400" />
+                <span>Cuenta / Logros</span>
+              </>
+            )}
           </button>
+
           <button
             onClick={onOpenHighScores}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-xs font-bold text-amber-200 transition cursor-pointer"
@@ -132,7 +196,8 @@ export const StartScreen: React.FC<StartScreenProps> = ({
         </div>
 
         <h1
-          className="font-display text-4xl sm:text-6xl md:text-7xl font-black tracking-wider bg-clip-text text-transparent drop-shadow-[0_6px_28px_rgba(249,115,22,0.35)]"
+          onClick={handleSecretTitleTap}
+          className="font-display text-4xl sm:text-6xl md:text-7xl font-black tracking-wider bg-clip-text text-transparent drop-shadow-[0_6px_28px_rgba(249,115,22,0.35)] cursor-default"
           style={{
             backgroundImage: `linear-gradient(180deg, ${config.page.titleGradientFrom} 0%, ${config.page.titleGradientVia} 50%, ${config.page.titleGradientTo} 100%)`,
           }}

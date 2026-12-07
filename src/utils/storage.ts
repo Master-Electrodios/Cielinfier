@@ -70,12 +70,34 @@ export function saveKeyBindings(bindings: KeyBindings): void {
   }
 }
 
+const GUEST_NAME_KEY = 'cielinfier_3d_guest_name_v1';
+
+export function loadLastGuestName(): string {
+  try {
+    return localStorage.getItem(GUEST_NAME_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveLastGuestName(name: string): void {
+  try {
+    localStorage.setItem(GUEST_NAME_KEY, name.trim().slice(0, 24));
+  } catch {
+    // Ignore
+  }
+}
+
 export function loadHighScores(): HighScoreEntry[] {
   try {
     const raw = localStorage.getItem(HIGHSCORES_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((item) => ({
+      ...item,
+      playerName: typeof item.playerName === 'string' && item.playerName.trim() ? item.playerName : 'Visitante',
+    }));
   } catch {
     return [];
   }
@@ -83,14 +105,16 @@ export function loadHighScores(): HighScoreEntry[] {
 
 export function addHighScore(entry: Omit<HighScoreEntry, 'id' | 'date'>): HighScoreEntry[] {
   const existing = loadHighScores();
+  const cleanName = entry.playerName.trim().slice(0, 24) || 'Visitante';
   const next: HighScoreEntry = {
     ...entry,
+    playerName: cleanName,
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     date: new Date().toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }),
   };
   const updated = [...existing, next]
     .sort((a, b) => b.score - a.score)
-    .slice(0, 12);
+    .slice(0, 30);
   try {
     localStorage.setItem(HIGHSCORES_KEY, JSON.stringify(updated));
   } catch {

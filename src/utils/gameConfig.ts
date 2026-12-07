@@ -12,7 +12,7 @@ import {
 } from '../types/game';
 import { DEFAULT_COMBO_SETTINGS } from './combos';
 
-const ADMIN_CONFIG_KEY = 'cielinfier_3d_admin_config_v1';
+const ADMIN_CONFIG_KEY = 'cielinfier_3d_admin_config_v2';
 
 export const DEFAULT_PAGE_SETTINGS: PageSettings = {
   gameTitle: 'CIELINFIER 3D',

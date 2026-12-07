@@ -155,6 +155,8 @@ export interface PlayerTitle {
 
 export interface HighScoreEntry {
   id: string;
+  playerName: string;
+  isRegistered?: boolean;
   fighterName: string;
   fighterId: string;
   mode: GameMode;
@@ -162,6 +164,38 @@ export interface HighScoreEntry {
   stageReached: number;
   title: string;
   date: string;
+}
+
+export type UpgradeableAttribute = 'hp' | 'strength' | 'speed' | 'resistance' | 'attackPower';
+
+export interface FighterStatUpgrades {
+  hp: number;
+  strength: number;
+  speed: number;
+  resistance: number;
+  attackPower: number;
+}
+
+export interface AchievementDefinition {
+  id: string;
+  title: string;
+  description: string;
+  badge: string;
+  color: string;
+}
+
+export interface UserAccount {
+  id: string;
+  username: string;
+  passwordHash: string;
+  createdAt: string;
+  progress: SaveProgress;
+  earnedTitleIds: string[];
+  unlockedAchievementIds: string[];
+  upgradePoints: number;
+  totalPointsEarned: number;
+  totalMatchesWon: number;
+  fighterUpgrades: Record<string, FighterStatUpgrades>;
 }
 
 export interface SaveProgress {

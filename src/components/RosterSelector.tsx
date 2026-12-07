@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowUpCircle,
   Crown,
   Flame,
   Lock,
@@ -11,16 +12,28 @@ import {
   Sparkles,
   Swords,
   Unlock,
+  UserCheck,
+  UserPlus,
   Zap,
 } from 'lucide-react';
 import { isFighterUnlocked } from '../data/characters';
-import { Faction, FighterDefinition, GameConfig, GameMode, SaveProgress } from '../types/game';
+import {
+  Faction,
+  FighterDefinition,
+  GameConfig,
+  GameMode,
+  SaveProgress,
+  UserAccount,
+} from '../types/game';
+import { applyFighterUpgrades, getAttributeUpgradeCost } from '../utils/accounts';
 import { getUnlockHintFromList } from '../utils/gameConfig';
 
 interface RosterSelectorProps {
   config: GameConfig;
   mode: GameMode;
   progress: SaveProgress;
+  activeAccount: UserAccount | null;
+  isAdminAuthenticated: boolean;
   isFullscreen: boolean;
   onToggleFullscreen: () => void;
   selectedPlayerId: string;
@@ -31,6 +44,7 @@ interface RosterSelectorProps {
   onSelectStage: (id: string) => void;
   onChangeMode: (mode: GameMode) => void;
   onToggleCreatorUnlock: () => void;
+  onOpenAccount: (fighterId?: string) => void;
   onOpenAdmin: () => void;
   onStartFight: () => void;
   onBack: () => void;
@@ -46,6 +60,8 @@ export const RosterSelector: React.FC<RosterSelectorProps> = ({
   config,
   mode,
   progress,
+  activeAccount,
+  isAdminAuthenticated,
   isFullscreen,
   onToggleFullscreen,
   selectedPlayerId,
@@ -56,6 +72,7 @@ export const RosterSelector: React.FC<RosterSelectorProps> = ({
   onSelectStage,
   onChangeMode,
   onToggleCreatorUnlock,
+  onOpenAccount,
   onOpenAdmin,
   onStartFight,
   onBack,
@@ -77,11 +94,13 @@ export const RosterSelector: React.FC<RosterSelectorProps> = ({
       .sort((a, b) => a.level - b.level || (a.role === 'comun' ? -1 : 1));
   }, [fighters, factionFilter, roleFilter]);
 
-  const inspected: FighterDefinition =
+  const inspectedBase: FighterDefinition =
     fighters.find((f) => f.id === inspectId) ??
     fighters.find((f) => f.id === selectedPlayerId) ??
     fighters[0];
-  const inspectedUnlocked = isFighterUnlocked(inspected, progress);
+  const inspectedUpgrades = activeAccount?.fighterUpgrades[inspectedBase.id];
+  const inspected = applyFighterUpgrades(inspectedBase, inspectedUpgrades);
+  const inspectedUnlocked = isFighterUnlocked(inspectedBase, progress);
 
   const unlockedCount = fighters.filter((f) => isFighterUnlocked(f, progress)).length;
   const mastersCount = fighters.filter((f) => f.role === 'maestro').length;
@@ -137,26 +156,54 @@ export const RosterSelector: React.FC<RosterSelectorProps> = ({
             </button>
           ))}
 
+          {/* OPTIONAL PLAYER ACCOUNT / UPGRADES */}
           <button
-            onClick={onToggleCreatorUnlock}
-            title="Modo Creador: desbloquea temporalmente todos los personajes para probarlos"
-            className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
-              progress.creatorUnlockAll
-                ? 'bg-purple-600/35 border-purple-400 text-purple-200'
-                : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-400'
-            }`}
+            onClick={() => onOpenAccount(inspectedUnlocked ? inspectedBase.id : undefined)}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/60 text-sky-200 transition cursor-pointer"
           >
-            {progress.creatorUnlockAll ? <Unlock className="w-3.5 h-3.5" /> : <Lock className="w-3.5 h-3.5" />}
-            Modo Creador
+            {activeAccount ? (
+              <>
+                <UserCheck className="w-3.5 h-3.5 text-sky-400" />
+                <span>@{activeAccount.username}</span>
+                <span className="text-amber-300 font-black">({activeAccount.upgradePoints} PTS)</span>
+              </>
+            ) : (
+              <>
+                <UserPlus className="w-3.5 h-3.5 text-sky-400" />
+                <span>Cuenta / Mejoras</span>
+              </>
+            )}
           </button>
 
-          <button
-            onClick={onOpenAdmin}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 text-amber-200 transition cursor-pointer"
-          >
-            <Settings className="w-3.5 h-3.5" />
-            Admin
-          </button>
+          {/* ADMIN & MODO CREADOR — COMPLETELY HIDDEN UNLESS ADMIN IS AUTHENTICATED */}
+          {isAdminAuthenticated && (
+            <>
+              <button
+                onClick={onToggleCreatorUnlock}
+                title="Modo Creador: desbloquea temporalmente todos los personajes para probarlos"
+                className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                  progress.creatorUnlockAll
+                    ? 'bg-purple-600/35 border-purple-400 text-purple-200'
+                    : 'bg-slate-900 hover:bg-slate-800 border-slate-700 text-slate-400'
+                }`}
+              >
+                {progress.creatorUnlockAll ? (
+                  <Unlock className="w-3.5 h-3.5" />
+                ) : (
+                  <Lock className="w-3.5 h-3.5" />
+                )}
+                Modo Creador
+              </button>
+
+              <button
+                onClick={onOpenAdmin}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400 text-amber-200 transition cursor-pointer"
+              >
+                <Settings className="w-3.5 h-3.5" />
+                Admin
+              </button>
+            </>
+          )}
 
           <button
             onClick={onToggleFullscreen}
@@ -309,25 +356,81 @@ export const RosterSelector: React.FC<RosterSelectorProps> = ({
                 </div>
               )}
 
-              {/* Stats Grid */}
+              {/* Stats Grid (with Registered User Attribute Upgrades!) */}
               <div className="mt-3 grid grid-cols-2 gap-1.5 text-[11px]">
                 <div className="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 flex justify-between">
                   <span className="text-slate-400">Vida</span>
-                  <span className="font-bold text-emerald-300">{inspected.stats.maxHp}</span>
+                  <span className="font-bold text-emerald-300">
+                    {inspected.stats.maxHp}
+                    {inspected.stats.maxHp > inspectedBase.stats.maxHp && (
+                      <span className="ml-1 text-[10px] text-emerald-400">
+                        (+{inspected.stats.maxHp - inspectedBase.stats.maxHp})
+                      </span>
+                    )}
+                  </span>
                 </div>
                 <div className="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 flex justify-between">
                   <span className="text-slate-400">Fuerza</span>
-                  <span className="font-bold text-orange-300">{inspected.stats.strength} PF</span>
+                  <span className="font-bold text-orange-300">
+                    {inspected.stats.strength} PF
+                    {inspected.stats.strength > inspectedBase.stats.strength && (
+                      <span className="ml-1 text-[10px] text-emerald-400">
+                        (+{inspected.stats.strength - inspectedBase.stats.strength})
+                      </span>
+                    )}
+                  </span>
                 </div>
                 <div className="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 flex justify-between">
                   <span className="text-slate-400">Velocidad</span>
-                  <span className="font-bold text-sky-300">{inspected.stats.speed} km/h</span>
+                  <span className="font-bold text-sky-300">
+                    {inspected.stats.speed} km/h
+                    {inspected.stats.speed > inspectedBase.stats.speed && (
+                      <span className="ml-1 text-[10px] text-emerald-400">
+                        (+{inspected.stats.speed - inspectedBase.stats.speed})
+                      </span>
+                    )}
+                  </span>
                 </div>
                 <div className="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-slate-800 flex justify-between">
                   <span className="text-slate-400">Resistencia</span>
-                  <span className="font-bold text-purple-300">{inspected.stats.resistance}%</span>
+                  <span className="font-bold text-purple-300">
+                    {inspected.stats.resistance}%
+                    {inspected.stats.resistance > inspectedBase.stats.resistance && (
+                      <span className="ml-1 text-[10px] text-emerald-400">
+                        (+{inspected.stats.resistance - inspectedBase.stats.resistance}%)
+                      </span>
+                    )}
+                  </span>
                 </div>
               </div>
+
+              {/* Quick Attribute Upgrade CTA for Unlocked Fighters */}
+              {inspectedUnlocked && (
+                <div className="mt-2.5">
+                  {activeAccount ? (
+                    <button
+                      onClick={() => onOpenAccount(inspectedBase.id)}
+                      className="w-full py-1.5 px-3 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-[11px] font-bold text-amber-200 flex items-center justify-between transition cursor-pointer"
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <ArrowUpCircle className="w-3.5 h-3.5 text-amber-400" />
+                        Mejorar Atributos ({getAttributeUpgradeCost(inspectedBase, 0)}+ PTS)
+                      </span>
+                      <span className="font-mono font-black text-amber-300">
+                        Tienes {activeAccount.upgradePoints} PTS
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => onOpenAccount()}
+                      className="w-full py-1.5 px-3 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-slate-700 text-[10px] font-semibold text-sky-300 flex items-center justify-center gap-1.5 transition cursor-pointer"
+                    >
+                      <UserPlus className="w-3 h-3" />
+                      Regístrate opcionalmente para mejorar atributos con tus Títulos
+                    </button>
+                  )}
+                </div>
+              )}
 
               {/* Weapon & Special Rules */}
               <div className="mt-2.5 space-y-1 text-[11px]">
